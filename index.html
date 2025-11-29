@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>飲料店收班檢查表</title>
+    
+    <!-- 引入 Tailwind CSS (樣式庫) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 Lucide Icons (圖示庫) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- 自訂 CSS -->
+    <style>
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .inner-shadow {
+            box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05);
+        }
+        /* 支援 iPhone 底部橫條的安全區域 */
+        .safe-area-bottom {
+            padding-bottom: env(safe-area-inset-bottom, 16px);
+        }
+        /* 防止雙擊縮放 */
+        button {
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 font-sans pb-24">
+
+    <!-- 頂部導航欄 -->
+    <div class="bg-white shadow-sm sticky top-0 z-10 border-b border-slate-100">
+        <div class="max-w-md mx-auto px-4 py-4">
+            <div class="flex justify-between items-center mb-3">
+                <h1 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                    <div class="bg-amber-100 p-1.5 rounded-lg">
+                        <i data-lucide="coffee" class="w-5 h-5 text-amber-600"></i>
+                    </div>
+                    收班檢查表
+                </h1>
+                <button onclick="showResetModal()" class="text-xs flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 px-3 py-2 rounded-full transition-colors text-slate-600 font-medium">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    重置
+                </button>
+            </div>
+
+            <!-- 進度條區域 -->
+            <div class="relative">
+                <div class="flex mb-1.5 items-center justify-between">
+                    <span class="text-xs font-bold text-slate-500">完成進度</span>
+                    <span id="progress-text" class="text-xs font-bold text-blue-600">0%</span>
+                </div>
+                <div class="overflow-hidden h-2.5 mb-4 text-xs flex rounded-full bg-slate-100 inner-shadow">
+                    <div id="progress-bar" style="width: 0%" class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center transition-all duration-500 ease-out bg-blue-500"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 分類標籤 -->
+        <div class="flex overflow-x-auto px-4 pb-3 gap-2 hide-scrollbar max-w-md mx-auto" id="category-tabs">
+            <!-- 由 JS 動態生成 -->
+        </div>
+    </div>
+
+    <!-- 主要列表區域 -->
+    <div class="max-w-md mx-auto px-4 py-4 space-y-3">
+        <!-- 完成時的賀喜卡片 -->
+        <div id="success-banner" class="hidden bg-green-50 border border-green-200 text-green-800 p-4 rounded-xl flex items-center gap-4 shadow-sm animate-in fade-in slide-in-from-top-4 duration-500 mb-3">
+            <div class="bg-green-500 text-white p-2 rounded-full shadow-sm">
+                <i data-lucide="check" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <p class="font-bold text-lg">收班完成！</p>
+                <p class="text-sm opacity-90">檢查完畢，辛苦了！記得關燈鎖門。</p>
+            </div>
+        </div>
+
+        <!-- 列表清單 -->
+        <div id="checklist-container" class="space-y-3 pb-20">
+            <!-- 由 JS 動態生成 -->
+        </div>
+    </div>
+
+    <!-- 底部新增欄位 -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 p-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-20 safe-area-bottom">
+        <div class="max-w-md mx-auto">
+            <form onsubmit="addItem(event)" class="flex gap-3">
+                <input type="text" id="new-item-input" placeholder="新增項目..." class="flex-grow px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50 text-base">
+                <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white p-3 rounded-xl transition-transform active:scale-95 flex items-center justify-center shadow-lg shadow-slate-200 min-w-[3.5rem]">
+                    <i data-lucide="plus" class="w-6 h-6"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 重置確認視窗 -->
+    <div id="reset-modal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl p-6 max-w-xs w-full shadow-2xl transform transition-all scale-100">
+            <div class="flex flex-col items-center text-center mb-4">
+                <div class="bg-amber-100 p-3 rounded-full mb-3">
+                    <i data-lucide="alert-triangle" class="w-8 h-8 text-amber-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">確定重置？</h3>
+                <p class="text-slate-500 mt-2 text-sm leading-relaxed">
+                    這將會清除所有目前的勾選進度，準備開始新的一天。
+                </p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="closeResetModal()" class="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 font-bold transition-colors">取消</button>
+                <button onclick="confirmReset()" class="flex-1 px-4 py-2.5 bg-slate-900 text-white rounded-xl hover:bg-slate-800 font-bold shadow-lg shadow-slate-200 transition-colors">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 資料設定 ---
+        const DefaultItems = [
+            { id: 1, text: '封膜機：清潔殘膠與刀片檢查', category: 'equipment', checked: false },
+            { id: 2, text: '糖機：出糖口清潔與補充糖液', category: 'equipment', checked: false },
+            { id: 3, text: '熱蒸汽機：噴頭清潔與排空', category: 'equipment', checked: false },
+            { id: 4, text: '製冰機：確認製冰狀況與濾網清潔', category: 'equipment', checked: false },
+            { id: 5, text: '打冰機/冰沙機：刀片底座拆洗', category: 'equipment', checked: false },
+            { id: 6, text: '茶桶：清洗並倒扣瀝乾', category: 'equipment', checked: false },
+            { id: 7, text: '吧台檯面：擦拭並消毒', category: 'cleaning', checked: false },
+            { id: 8, text: '水槽：菜渣清理與濾網更換', category: 'cleaning', checked: false },
+            { id: 9, text: '垃圾桶/回收桶：打包並更換垃圾袋', category: 'cleaning', checked: false },
+            { id: 10, text: '地板：掃地與拖地（防滑）', category: 'cleaning', checked: false },
+            { id: 11, text: '招牌燈/外場燈光：關閉', category: 'security', checked: false },
+            { id: 12, text: '收銀機：結帳並鎖入保險箱', category: 'security', checked: false },
+            { id: 13, text: '門窗保全：確認上鎖並設定保全', category: 'security', checked: false },
+        ];
+
+        const CategoryNames = {
+            equipment: '設備清潔',
+            cleaning: '環境衛生',
+            security: '關閉與安全',
+            other: '其他項目'
+        };
+        
+        const Categories = ['all', 'equipment', 'cleaning', 'security', 'other'];
+
+        let items = [];
+        let activeCategory = 'all';
+
+        // --- 初始化 ---
+        window.onload = function() {
+            const saved = localStorage.getItem('closing-checklist-html-v1');
+            if (saved) {
+                items = JSON.parse(saved);
+            } else {
+                items = JSON.parse(JSON.stringify(DefaultItems));
+            }
+            renderAll();
+        };
+
+        // --- 邏輯函數 ---
+        function save() {
+            localStorage.setItem('closing-checklist-html-v1', JSON.stringify(items));
+            renderAll();
+        }
+
+        function toggleCheck(id) {
+            const item = items.find(i => i.id === id);
+            if (item) {
+                item.checked = !item.checked;
+                save();
+            }
+        }
+
+        function addItem(e) {
+            e.preventDefault();
+            const input = document.getElementById('new-item-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            items.push({
+                id: Date.now(),
+                text: text,
+                category: 'other',
+                checked: false
+            });
+            input.value = '';
+            save();
+            
+            // 自動切換到 "其他" 或 "全部" 標籤以便看到新增項目
+            if (activeCategory !== 'all' && activeCategory !== 'other') {
+                setActiveCategory('other');
+            }
+        }
+
+        function deleteItem(e, id) {
+            e.stopPropagation(); // 防止觸發勾選
+            if (confirm('確定要刪除這個自訂項目嗎？')) {
+                items = items.filter(i => i.id !== id);
+                save();
+            }
+        }
+
+        function setActiveCategory(cat) {
+            activeCategory = cat;
+            renderAll();
+        }
+
+        function showResetModal() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function confirmReset() {
+            items = items.map(item => ({ ...item, checked: false }));
+            save();
+            closeResetModal();
+        }
+
+        // --- 渲染 UI ---
+        function renderAll() {
+            renderTabs();
+            renderList();
+            renderProgress();
+            lucide.createIcons(); // 重新整理圖示
+        }
+
+        function renderTabs() {
+            const container = document.getElementById('category-tabs');
+            let html = '';
+            
+            // "全部" 按鈕
+            const allActive = activeCategory === 'all';
+            html += `
+                <button onclick="setActiveCategory('all')" 
+                    class="whitespace-nowrap px-4 py-1.5 rounded-full text-sm font-bold transition-all ${
+                        allActive 
+                        ? 'bg-slate-800 text-white shadow-md transform scale-105' 
+                        : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                    }">
+                    全部
+                </button>
+            `;
+
+            // 其他分類按鈕
+            Object.keys(CategoryNames).forEach(key => {
+                const isActive = activeCategory === key;
+                html += `
+                    <button onclick="setActiveCategory('${key}')" 
+                        class="whitespace-nowrap px-4 py-1.5 rounded-full text-sm font-bold transition-all ${
+                            isActive 
+                            ? 'bg-slate-800 text-white shadow-md transform scale-105' 
+                            : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                        }">
+                        ${CategoryNames[key]}
+                    </button>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function renderList() {
+            const container = document.getElementById('checklist-container');
+            const filteredItems = activeCategory === 'all' 
+                ? items 
+                : items.filter(i => i.category === activeCategory);
+
+            if (filteredItems.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 flex flex-col items-center justify-center text-slate-400">
+                        <div class="bg-slate-100 p-4 rounded-full mb-3">
+                            <i data-lucide="coffee" class="w-8 h-8 text-slate-300"></i>
+                        </div>
+                        <p>沒有相符的檢查項目</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            filteredItems.forEach(item => {
+                const categoryName = CategoryNames[item.category] || '其他';
+                const isChecked = item.checked;
+                
+                html += `
+                    <div onclick="toggleCheck(${item.id})" class="group relative flex items-start p-4 rounded-xl border transition-all cursor-pointer select-none active:scale-[0.98] ${
+                        isChecked 
+                        ? 'bg-slate-50 border-slate-100 opacity-60' 
+                        : 'bg-white border-slate-200 shadow-sm hover:border-blue-300 hover:shadow-md'
+                    }">
+                        <!-- Checkbox -->
+                        <div class="mt-0.5 flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center mr-3.5 transition-colors ${
+                            isChecked ? 'bg-green-500 border-green-500' : 'border-slate-300 group-hover:border-blue-400'
+                        }">
+                            ${isChecked ? '<i data-lucide="check" class="w-3.5 h-3.5 text-white stroke-[3px]"></i>' : ''}
+                        </div>
+
+                        <!-- Content -->
+                        <div class="flex-grow min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-[10px] font-bold tracking-wider uppercase text-slate-400 px-1.5 py-0.5 bg-slate-100 rounded">
+                                    ${categoryName}
+                                </span>
+                            </div>
+                            <p class="text-[15px] font-medium leading-snug break-words ${isChecked ? 'text-slate-400 line-through decoration-slate-300' : 'text-slate-700'}">
+                                ${item.text}
+                            </p>
+                        </div>
+
+                        <!-- Delete Button -->
+                        <button onclick="deleteItem(event, ${item.id})" class="p-2 -mr-2 -mt-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-full transition-all" aria-label="刪除">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderProgress() {
+            const total = items.length;
+            const completed = items.filter(i => i.checked).length;
+            const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+            const isComplete = percent === 100 && total > 0;
+
+            document.getElementById('progress-text').innerText = `${percent}%`;
+            document.getElementById('progress-text').className = `text-xs font-bold ${isComplete ? 'text-green-600' : 'text-blue-600'}`;
+            
+            const bar = document.getElementById('progress-bar');
+            bar.style.width = `${percent}%`;
+            bar.className = `shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center transition-all duration-500 ease-out ${isComplete ? 'bg-green-500' : 'bg-blue-500'}`;
+
+            // 顯示/隱藏完成訊息
+            const banner = document.getElementById('success-banner');
+            if (isComplete) {
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
